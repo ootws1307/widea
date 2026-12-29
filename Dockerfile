@@ -12,7 +12,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY skills ./skills
+COPY --chown=node:node skills ./skills
 # A new volume takes over this folder's owner, so the server can write to it.
 RUN mkdir uploads && chown node:node uploads
 USER node
