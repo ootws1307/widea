@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { OUTCOME_KEYS } from "../../lib/outcomes";
 import { user } from "./auth";
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
@@ -25,6 +26,15 @@ export const idea = pgTable(
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     body: text("body").notNull(),
+    /**
+     * Where it was tried or is meant for: stack, versions, scale, limits. Empty
+     * for ideas from before the site asked for it.
+     */
+    context: text("context").default("").notNull(),
+    /** What the author measured. Nobody has checked it. */
+    evidence: text("evidence"),
+    /** Failed attempts are welcome: they spare others the detour. */
+    outcome: text("outcome", { enum: OUTCOME_KEYS }).default("untried").notNull(),
     tags: text("tags").array().notNull(),
     /** One self-contained HTML document, only ever shown in a sandbox. */
     demoHtml: text("demo_html"),
@@ -38,7 +48,7 @@ export const idea = pgTable(
     search: tsvector("search")
       .notNull()
       .generatedAlwaysAs(
-        sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', idea_tag_text(tags)), 'B') || setweight(to_tsvector('english', summary), 'B') || setweight(to_tsvector('english', body), 'D')`,
+        sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', idea_tag_text(tags)), 'B') || setweight(to_tsvector('english', summary), 'B') || setweight(to_tsvector('english', context), 'C') || setweight(to_tsvector('english', body), 'D')`,
       ),
   },
   (table) => [
@@ -76,6 +86,8 @@ export const rating = pgTable(
     creativity: smallint("creativity").notNull(),
     practicality: smallint("practicality").notNull(),
     result: smallint("result").notNull(),
+    /** Public: where the member tried the idea and what happened. */
+    note: text("note"),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [

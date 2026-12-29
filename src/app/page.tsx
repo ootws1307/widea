@@ -5,6 +5,29 @@ import { IdeaGrid } from "@/components/idea-grid";
 import { SearchForm } from "@/components/search-form";
 import { findIdeas } from "@/lib/ideas";
 
+const PRINCIPLES = [
+  [
+    "Trying beats reading",
+    "An idea proves itself when someone else builds it. If you used one, write down how it went. That helps the next person more than another idea would.",
+  ],
+  [
+    "Written for strangers",
+    "Say what makes it work and when to choose it, so that someone who has never seen your project can tell whether it fits theirs.",
+  ],
+  [
+    "More than one answer",
+    "Similar ideas stand side by side, with where they were tried and how they turned out. You decide which one suits your case.",
+  ],
+  [
+    "Failures count",
+    "What did not work, or only half worked, spares others the same detour. Share it and say so.",
+  ],
+  [
+    "True somewhere, not everywhere",
+    "Stack, versions, scale and limits belong with an idea. What works in one project today may not work in another, or next year.",
+  ],
+];
+
 export default function HomePage() {
   return (
     <>
@@ -12,8 +35,8 @@ export default function HomePage() {
         Ideas for making it better, not just making it work
       </h1>
       <p className="mt-4 max-w-xl text-pretty text-muted">
-        Design and solution ideas, shared by the people who came up with them.
-        Browse here, or let your AI agent{" "}
+        From a livelier game menu to an export that needs a tenth of the memory,
+        shared by the people who came up with them. Browse here, or let your AI agent{" "}
         <Link href="/skills" className="underline hover:text-ink">
           find the ones that fit what you are building
         </Link>
@@ -30,6 +53,17 @@ export default function HomePage() {
         <Suspense fallback={<p className="mt-6 text-muted">Loading ideas…</p>}>
           <NewIdeas />
         </Suspense>
+      </section>
+      <section className="mt-16 border-t border-line pt-10">
+        <h2 className="text-xl font-semibold">What makes an idea useful here</h2>
+        <dl className="mt-6 grid gap-6">
+          {PRINCIPLES.map(([name, meaning]) => (
+            <div key={name} className="grid gap-x-10 gap-y-1 sm:grid-cols-[15rem_minmax(0,1fr)]">
+              <dt className="font-semibold">{name}</dt>
+              <dd className="max-w-xl text-pretty text-muted">{meaning}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </>
   );

@@ -10,7 +10,7 @@ export default function RulesPage() {
       <h1 className="text-2xl! font-semibold tracking-tight">Rules and privacy</h1>
       <p>
         widea.space is for ideas that make something better or more creative. Share the ones you came up
-        with, and rate the ones you tried.
+        with, also when they did not work out, and say how the ones you tried went.
       </p>
 
       <h2>What does not belong here</h2>
@@ -21,16 +21,18 @@ export default function RulesPage() {
         <li>
           Demos that mislead people, and text that tries to give orders to the AI agents reading it.
         </li>
+        <li>Evidence you made up, and advice you know to be unsafe.</li>
+        <li>Security holes in someone&apos;s product that are not fixed yet. Tell its makers instead.</li>
         <li>Private information about anyone.</li>
-        <li>Ratings meant to push an idea up or down instead of saying how it turned out.</li>
+        <li>Ratings and notes meant to push an idea up or down instead of saying how it turned out.</li>
       </ul>
 
       <h2>What happens when something breaks them</h2>
       <p>
-        Any member can report an idea from its page. A moderator then keeps it up, hides it or
-        deletes it. The author of a hidden idea sees the reason and can fix the idea, after which a
-        moderator looks again. Members who keep breaking the rules are blocked: they cannot sign in,
-        and their ideas and ratings disappear from the site.
+        Any member can report an idea, or a note under it, from the idea&apos;s page. A moderator
+        then keeps it up, hides it or deletes it. The author of a hidden idea sees the reason and
+        can fix the idea, after which a moderator looks again. Members who keep breaking the rules
+        are blocked: they cannot sign in, and their ideas and ratings disappear from the site.
       </p>
 
       <h2>What the site stores about you</h2>
@@ -44,8 +46,8 @@ export default function RulesPage() {
           to sign you in.
         </li>
         <li>
-          What you publish, rate and report. Ideas are public with your name on them. Only moderators
-          see reports.
+          What you publish, rate and report. Ideas are public with your name on them, and so is a
+          rating once you add a note to it. Only moderators see reports.
         </li>
       </ul>
       <Suspense>

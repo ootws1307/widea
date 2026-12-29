@@ -1,8 +1,13 @@
 # widea.space
 
 An open hub of design and solution ideas, shared by the people who came up with
-them. It holds ideas for making something better or more creative (a navigation
-bar, the buttons in a game menu), not instructions for making it work.
+them. It holds ideas for making something better or more creative, in any field: a
+game menu that is fun to open, an export that needs a tenth of the memory, a safer
+way to take uploads. It is not a place for instructions that make something work.
+
+Every idea says where it was tried and how it turned out, failures included.
+Members who try one add what happened to them, and similar ideas stand side by
+side, so that a reader can tell which one suits their case.
 
 Anyone can read. Members share and rate ideas, and connect their AI agents
 through two skills: one finds ideas that fit what you are building, the other
@@ -12,6 +17,8 @@ offers to share the good ones you came up with.
 
 - [x] GitHub sign-in and personal tokens
 - [x] Ideas with text, images, tags, a live demo and search
+- [x] Context, outcome and evidence for each idea, failed attempts included
+- [x] Notes from members who tried an idea, and similar ideas to compare
 - [x] API and agent skills that install with one command and update themselves
 - [x] Ratings, profiles, and ideas sorted by them
 - [x] Reports and moderation
@@ -51,7 +58,7 @@ covers HTTPS, moderators, backups and updates.
 | Skill | What it does |
 | --- | --- |
 | [`widea-find`](skills/widea-find/SKILL.md) | Searches the hub with what the agent knows about your project, and rates the ideas you used from your feedback |
-| [`widea-share`](skills/widea-share/SKILL.md) | Notices ideas worth sharing in your work, and publishes them once you approve the draft |
+| [`widea-share`](skills/widea-share/SKILL.md) | Spots the idea when you send the agent back for a detailed revision, and publishes it once you approve the draft |
 
 The site's **Skills** page has the command that installs them:
 
@@ -98,7 +105,8 @@ demo cannot pose as a page of the site or send visitors elsewhere.
 ## Reports and moderation
 
 Members report ideas from the idea's page or through the API. Moderators, named
-in `MODERATORS`, keep an idea up, hide it or delete it, and can block members.
+in `MODERATORS`, keep an idea up, hide it or delete it, remove notes, and can block
+members.
 What may be public is decided in one place, `src/lib/visibility.ts`; use it in
 every new query that reads ideas. Members' images skip the Next.js image cache,
 which would go on serving them after a takedown.
@@ -119,10 +127,10 @@ curl -H "Authorization: Bearer $WIDEA_TOKEN" "$WIDEA_URL/api/v1/ideas?q=game+men
 | `POST /api/v1/connect` | Trades the `code` from an install command for a token. The only request without one |
 | `GET /api/v1/tags` | Tags in use, with counts |
 | `GET /api/v1/ideas` | Search: `q`, `tag` (repeatable), `sort` (`relevance`, `new`, `top`, `creativity`, `practicality`, `result`), `limit` (up to 50), `offset` |
-| `GET /api/v1/ideas/{slug}` | One idea with its body, images, demo and your rating |
-| `POST /api/v1/ideas` | Publish: `title`, `summary`, `body`, `tags`, optional `demoHtml` |
+| `GET /api/v1/ideas/{slug}` | One idea with its body, evidence, images, demo and your rating, the `notes` of members who tried it, and up to three `similar` ideas |
+| `POST /api/v1/ideas` | Publish: `title`, `summary`, `body`, `tags`, `context`, `outcome` (`worked`, `partly`, `failed`, `untried`), optional `evidence`, `demoHtml` |
 | `POST /api/v1/ideas/{slug}/images` | Add an image to your idea; the file is the request body |
-| `PUT /api/v1/ideas/{slug}/rating` | Rate: `creativity`, `practicality`, `result` |
+| `PUT /api/v1/ideas/{slug}/rating` | Rate: `creativity`, `practicality`, `result`, optional public `note` |
 | `PUT /api/v1/ideas/{slug}/report` | Report: `reason`, optional `note` |
 
 `GET /api/health` needs no token and says whether the site can reach its database.
@@ -140,7 +148,9 @@ Errors look like `{ "error": { "code": "invalid", "message": "…", "fields": { 
 | `npm run db:migrate` | Applies migrations |
 
 The `search` column in `drizzle/0001_ideas.sql` relies on `idea_tag_text()`, which
-was added to that migration by hand. Keep it if you ever squash migrations.
+was added to that migration by hand. Keep it if you ever squash migrations. When you
+change the column, `db:generate` drops it and its index, but does not write the
+index again: add that line as in `drizzle/0003_idea_context_and_outcomes.sql`.
 
 ## License
 

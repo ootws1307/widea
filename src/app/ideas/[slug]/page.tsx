@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { takeDownNote } from "@/app/moderation/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DemoFrame } from "@/components/demo-frame";
@@ -15,9 +17,11 @@ import { Score } from "@/components/score";
 import { SignInButton } from "@/components/sign-in-button";
 import { TagList } from "@/components/tag-list";
 import { formatDate } from "@/lib/format";
-import { getIdea, type Idea } from "@/lib/ideas";
+import { getIdea, type Idea, similarIdeas } from "@/lib/ideas";
+import { METRIC_TEXT, METRICS } from "@/lib/metrics";
 import { hasOpenReport } from "@/lib/moderation";
-import { getRating } from "@/lib/ratings";
+import { OUTCOMES } from "@/lib/outcomes";
+import { getRating, ratingNotes } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 import { removeIdea } from "../actions";
 
@@ -66,14 +70,32 @@ async function IdeaDetails({ params }: { params: Promise<{ slug: string }> }) {
       <Images idea={idea} />
       <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="max-w-2xl">
-          <div className="prose">
-            <Markdown disallowedElements={["img"]} components={{ a: MemberLink }}>
-              {idea.body}
-            </Markdown>
-          </div>
+          <dl className="mb-8 grid gap-4 rounded-lg border border-line bg-surface p-5">
+            {idea.context && (
+              <div>
+                <dt className="font-semibold">Context</dt>
+                <dd className="mt-1 break-words whitespace-pre-line">{idea.context}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="font-semibold">How it turned out for {idea.author.name}</dt>
+              <dd className="mt-1">{OUTCOMES[idea.outcome]}</dd>
+            </div>
+          </dl>
+          <MemberText>{idea.body}</MemberText>
+          {idea.evidence && (
+            <section className="mt-10">
+              <h2 className="text-lg font-semibold">Evidence</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">
+                Reported by {idea.author.name}, not checked by widea.space.
+              </p>
+              <MemberText>{idea.evidence}</MemberText>
+            </section>
+          )}
           <div className="mt-8">
             <TagList tags={idea.tags} />
           </div>
+          <Notes idea={idea} moderates={member?.isModerator} />
         </div>
         <div>
           <Ratings idea={idea} memberId={member?.id} />
@@ -82,7 +104,101 @@ async function IdeaDetails({ params }: { params: Promise<{ slug: string }> }) {
           )}
         </div>
       </div>
+      <Similar idea={idea} />
     </article>
+  );
+}
+
+async function Notes({ idea, moderates }: { idea: Idea; moderates?: boolean }) {
+  const notes = await ratingNotes(idea.id);
+  return (
+    <section className="mt-12 border-t border-line pt-8">
+      <h2 className="text-lg font-semibold">What happened when others tried it</h2>
+      {notes.length === 0 && (
+        <p className="mt-2 text-muted">Nobody has written about it yet. If you try it, be the first.</p>
+      )}
+      <ul className="mt-2 divide-y divide-line">
+        {notes.map((note) => (
+          <li key={note.username} className="py-5">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <Link
+                href={`/members/${note.username}`}
+                className="flex items-center gap-2 font-medium hover:underline"
+              >
+                <Avatar image={note.image} size={24} />
+                {note.name}
+              </Link>
+              <span className="text-muted">{formatDate(note.date)}</span>
+            </p>
+            <p className="mt-2 break-words whitespace-pre-line">{note.note}</p>
+            <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-muted">
+              {METRICS.map((metric) => (
+                <span key={metric}>
+                  {METRIC_TEXT[metric].label} {note[metric]}
+                </span>
+              ))}
+            </p>
+            {moderates && (
+              <div className="mt-3">
+                <ConfirmButton
+                  action={takeDownNote.bind(null, idea.slug, note.username)}
+                  label="Remove note"
+                  accessibleLabel={`Remove the note by ${note.name}`}
+                  confirmLabel="Remove for good"
+                />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Rival approaches next to each other, with what tells them apart. */
+async function Similar({ idea }: { idea: Idea }) {
+  const others = await similarIdeas(idea);
+  if (!others.length) return null;
+  return (
+    <section className="mt-14 border-t border-line pt-8">
+      <h2 className="text-lg font-semibold">Compare with similar ideas</h2>
+      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {others.map((other) => (
+          <li
+            key={other.slug}
+            className="relative flex flex-col rounded-lg border border-line p-5 hover:border-muted"
+          >
+            <h3 className="font-semibold text-pretty">
+              <Link href={`/ideas/${other.slug}`} className="after:absolute after:inset-0">
+                {other.title}
+              </Link>
+            </h3>
+            <p className="mt-1.5 line-clamp-3 text-sm text-pretty text-muted">{other.summary}</p>
+            <dl className="mt-auto grid gap-2 pt-4 text-sm">
+              {other.context && (
+                <div>
+                  <dt className="font-medium">Context</dt>
+                  <dd className="line-clamp-2 text-muted">{other.context}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="font-medium">For its author</dt>
+                <dd className="text-muted">
+                  {OUTCOMES[other.outcome]}
+                  {other.hasEvidence && ", with evidence"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium">For others</dt>
+                <dd>
+                  <Score stats={other.stats} />
+                </dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -100,7 +216,7 @@ async function Ratings({ idea, memberId }: { idea: Idea; memberId?: string }) {
       )}
       {memberId !== idea.authorId && (
         <div className="mt-8 border-t border-line pt-6">
-          <h3 className="mb-4 font-semibold">Tried it? Rate it</h3>
+          <h3 className="mb-4 font-semibold">Tried it? Say how it went</h3>
           {memberId ? (
             <RatingForm slug={idea.slug} current={await getRating(idea.id, memberId)} />
           ) : (
@@ -195,6 +311,29 @@ function Images({ idea }: { idea: Idea }) {
           />
         </a>
       ))}
+    </div>
+  );
+}
+
+function MemberText({ children }: { children: string }) {
+  return (
+    <div className="prose">
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        disallowedElements={["img"]}
+        components={{ a: MemberLink, table: MemberTable }}
+      >
+        {children}
+      </Markdown>
+    </div>
+  );
+}
+
+/** Scrolls on its own when it is wider than the screen. */
+function MemberTable({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table>{children}</table>
     </div>
   );
 }

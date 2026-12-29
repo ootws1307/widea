@@ -28,6 +28,9 @@ export async function saveIdea(
     summary: form.get("summary"),
     body: form.get("body"),
     tags: String(form.get("tags") ?? "").split(","),
+    context: form.get("context"),
+    outcome: form.get("outcome"),
+    evidence: form.get("evidence"),
     demoHtml: form.get("demoHtml"),
   });
   if (!parsed.success) {

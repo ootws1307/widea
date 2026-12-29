@@ -23,6 +23,10 @@ async function EditIdea({ params }: { params: Promise<{ slug: string }> }) {
   const idea = await getIdea((await params).slug, member);
   if (!member || idea?.authorId !== member.id) notFound();
 
-  const { slug, title, summary, body, tags, demoHtml, images } = idea;
-  return <IdeaForm idea={{ slug, title, summary, body, tags, demoHtml, images }} />;
+  const { slug, title, summary, body, tags, context, outcome, evidence, demoHtml, images } = idea;
+  return (
+    <IdeaForm
+      idea={{ slug, title, summary, body, tags, context, outcome, evidence, demoHtml, images }}
+    />
+  );
 }

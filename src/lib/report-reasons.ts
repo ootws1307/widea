@@ -3,7 +3,7 @@ export const REPORT_REASONS = {
   spam: "Spam or advertising",
   stolen: "Copied without permission or credit",
   harmful: "Hateful, sexual or otherwise harmful",
-  unsafe: "Misleading demo, or hidden instructions for AI agents",
+  unsafe: "Unsafe advice, made-up evidence, or hidden instructions for AI agents",
   private: "Shows private or confidential information",
   other: "Something else",
 } as const;

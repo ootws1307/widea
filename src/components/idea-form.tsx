@@ -5,6 +5,7 @@ import { startTransition, useActionState, useDeferredValue, useState } from "rea
 import { saveIdea } from "@/app/ideas/actions";
 import { demoDocument } from "@/lib/demo";
 import { IMAGE_TYPES, LIMITS } from "@/lib/limits";
+import { OUTCOME_KEYS, OUTCOMES, type Outcome } from "@/lib/outcomes";
 import { IdeaImage } from "./idea-image";
 
 type Editable = {
@@ -13,6 +14,9 @@ type Editable = {
   summary: string;
   body: string;
   tags: string[];
+  context: string;
+  outcome: Outcome;
+  evidence: string | null;
   demoHtml: string | null;
   images: { id: string; width: number; height: number }[];
 };
@@ -73,7 +77,7 @@ export function IdeaForm({ idea }: { idea?: Editable }) {
       <Field
         name="body"
         label="Description"
-        hint="What makes it work, where it fits and where it does not. Markdown is fine."
+        hint="What makes it work, where it fits and where it does not, for someone who has never seen your project. If there are other ways to do it, say what sets yours apart. Markdown is fine."
         error={errors.body}
       >
         <textarea
@@ -87,16 +91,65 @@ export function IdeaForm({ idea }: { idea?: Editable }) {
         />
       </Field>
       <Field
+        name="context"
+        label="Context"
+        hint="Where you tried it or what it is meant for: the stack and versions, the scale, the limits you had. What works there may not work elsewhere."
+        error={errors.context}
+      >
+        <textarea
+          name="context"
+          required
+          minLength={10}
+          maxLength={LIMITS.context}
+          rows={2}
+          defaultValue={idea?.context}
+          placeholder="Node.js 24, Postgres 18, exports of more than 100,000 rows in a 2 GB container"
+          className="field"
+        />
+      </Field>
+      <Field
+        name="outcome"
+        label="How did it turn out?"
+        hint="What did not work is worth sharing too. It spares others the detour."
+        error={errors.outcome}
+      >
+        <select name="outcome" required defaultValue={idea?.outcome ?? ""} className="field">
+          <option value="" disabled>
+            Choose one
+          </option>
+          {OUTCOME_KEYS.map((key) => (
+            <option key={key} value={key}>
+              {OUTCOMES[key]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field
+        name="evidence"
+        label="Evidence"
+        hint="Optional. What you measured or saw, before and after, and how. Markdown is fine."
+        error={errors.evidence}
+      >
+        <textarea
+          name="evidence"
+          maxLength={LIMITS.evidence}
+          rows={3}
+          defaultValue={idea?.evidence ?? ""}
+          placeholder="Peak memory fell from 1.4 GB to 90 MB for the same 500,000 rows, measured with docker stats."
+          className="field"
+        />
+      </Field>
+      <Field
         name="tags"
         label="Tags"
-        hint={`Up to ${LIMITS.tags}, separated by commas: the component, the platform, the mood.`}
+        hint={`Up to ${LIMITS.tags}, separated by commas: the topic, the platform, what it improves.`}
         error={errors.tags}
       >
         <input
           name="tags"
           required
           defaultValue={idea?.tags.join(", ")}
-          placeholder="menu, buttons, game-ui, playful"
+          placeholder="menu, game-ui, playful"
           className="field"
         />
       </Field>

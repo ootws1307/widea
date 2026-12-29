@@ -34,7 +34,7 @@ import {
   restoreIdea,
   unblockMember,
 } from "@/lib/moderation";
-import { rateIdea } from "@/lib/ratings";
+import { rateIdea, ratingNotes } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 import { signInWithGitHub } from "./github";
 import { newMember } from "./members";
@@ -52,6 +52,9 @@ const draft = {
   summary: "Something a moderator will look at.",
   body: "Long enough to be a description.",
   tags: ["questionable"],
+  context: "A test of moderation.",
+  outcome: "untried" as const,
+  evidence: null,
   demoHtml: "<p>demo</p>",
 };
 const spam = { reason: "spam", note: null } as const;
@@ -122,7 +125,7 @@ describe("reports", () => {
 
 describe("a hidden idea", () => {
   beforeEach(async () => {
-    await rateIdea(target, reader.id, { creativity: 5, practicality: 5, result: 5 });
+    await rateIdea(target, reader.id, { creativity: 5, practicality: 5, result: 5, note: null });
     await reportIdea(target, reader.id, spam);
     await hideIdea(target.id, "This is an advert.");
   });
@@ -184,9 +187,10 @@ describe("a blocked member", () => {
   it("loses sessions, tokens and everything public until unblocked", async () => {
     const spammer = await newMember("mod-spammer");
     const theirs = await createIdea(spammer.id, { ...draft, title: "Buy my moderated pills" });
-    await rateIdea(target, spammer.id, { creativity: 1, practicality: 1, result: 1 });
+    await rateIdea(target, spammer.id, { creativity: 1, practicality: 1, result: 1, note: "Buy pills" });
     await reportIdea(target, spammer.id, spam);
     expect((await getIdea(slug))!.stats?.count).toBe(1);
+    expect(await ratingNotes(target.id)).toHaveLength(1);
 
     expect(await blockMember(spammer, "Only posts adverts.")).toBe(true);
 
@@ -198,6 +202,7 @@ describe("a blocked member", () => {
     expect(await getProfile("mod-spammer")).toBeNull();
     expect((await getProfile("mod-spammer", as(moderator, true)))!.block?.reason).toBe("Only posts adverts.");
     expect((await getIdea(slug))!.stats).toBeNull();
+    expect(await ratingNotes(target.id)).toEqual([]);
     expect(await countReportedIdeas()).toBe(0);
 
     await unblockMember(spammer.id);
@@ -236,6 +241,7 @@ describe("moderators", () => {
       actions.deleteForGood(slug),
       actions.block("mod-reader", {}, form),
       actions.unblock("mod-reader"),
+      actions.takeDownNote(slug, "mod-reader"),
     ];
     for (const viewer of [null, as(reader), as(author)]) {
       viewAs(viewer);
@@ -250,6 +256,17 @@ describe("moderators", () => {
     });
     expect(await actions.takeDown(slug, {}, form)).toEqual({});
     expect(await getIdea(slug)).toBeNull();
+  });
+});
+
+describe("a note", () => {
+  it("can be removed by a moderator while the scores stay", async () => {
+    const scores = { creativity: 2, practicality: 2, result: 2 };
+    await rateIdea(target, reader.id, { ...scores, note: "Something rude." });
+    viewAs(as(moderator, true));
+    await actions.takeDownNote(slug, "mod-reader");
+    expect(await ratingNotes(target.id)).toEqual([]);
+    expect((await getIdea(slug))!.stats?.count).toBe(1);
   });
 });
 

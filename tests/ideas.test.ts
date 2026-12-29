@@ -21,6 +21,8 @@ function input(over: Partial<Parameters<typeof ideaInput.parse>[0] & object> = {
     summary: "A navigation bar that shrinks into a dock while scrolling.",
     body: "The bar collapses into a small dock so content gets the space.",
     tags: ["Navigation Bar", "#mobile"],
+    context: "Mobile website with long articles.",
+    outcome: "worked",
     ...over,
   });
 }

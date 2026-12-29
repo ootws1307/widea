@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { IdeaCard as Card } from "@/lib/ideas";
 import type { RankBy } from "@/lib/metrics";
+import { OUTCOMES } from "@/lib/outcomes";
 import { DemoFrame } from "./demo-frame";
 import { IdeaImage } from "./idea-image";
 import { Score } from "./score";
@@ -51,6 +52,10 @@ function IdeaCard({
       <p className="mt-2 flex flex-wrap gap-x-3 text-sm">
         {showAuthor && <span className="text-muted">{idea.author.username}</span>}
         <Score stats={idea.stats} by={scoreBy} />
+        {idea.hasEvidence && <span className="text-muted">With evidence</span>}
+        {(idea.outcome === "failed" || idea.outcome === "partly") && (
+          <span className="font-medium">{OUTCOMES[idea.outcome]}</span>
+        )}
         {idea.hidden && <span className="text-danger">Hidden by a moderator</span>}
       </p>
     </article>

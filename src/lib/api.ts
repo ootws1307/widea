@@ -59,9 +59,12 @@ export function apiIdea(idea: IdeaCard | Idea, viewer: { username: string }) {
     title: idea.title,
     summary: idea.summary,
     tags: idea.tags,
+    context: idea.context,
+    outcome: idea.outcome,
     author: idea.author.username,
     yours: idea.author.username === viewer.username,
     rating: apiRating(idea.stats),
+    hasEvidence: "hasEvidence" in idea ? idea.hasEvidence : idea.evidence !== null,
     hasDemo: "hasDemo" in idea ? idea.hasDemo : idea.demoHtml !== null,
     url: absoluteUrl(`/ideas/${idea.slug}`),
   };

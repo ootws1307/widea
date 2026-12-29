@@ -3,6 +3,8 @@ export const LIMITS = {
   title: 100,
   summary: 200,
   body: 10_000,
+  context: 500,
+  evidence: 1000,
   tags: 8,
   tag: 30,
   demoHtml: 100_000,

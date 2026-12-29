@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LIMITS } from "./limits";
+import { OUTCOME_KEYS } from "./outcomes";
 
 /** "Navigation Bar" and "#navigation_bar" both become "navigation-bar". */
 export function normalizeTag(tag: string) {
@@ -13,6 +14,12 @@ const text = (min: number, max: number) => {
   const message = `Use ${min} to ${max.toLocaleString("en")} characters.`;
   return z.string(message).trim().min(min, message).max(max, message);
 };
+export const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .max(max, message)
+    .nullish()
+    .transform((value) => value?.trim() || null);
 const tagCount = `Add 1 to ${LIMITS.tags} tags.`;
 
 export const ideaInput = z.object({
@@ -28,11 +35,10 @@ export const ideaInput = z.object({
         .min(1, tagCount)
         .max(LIMITS.tags, tagCount),
     ),
-  demoHtml: z
-    .string()
-    .max(LIMITS.demoHtml, "Keep the demo under 100,000 characters.")
-    .nullish()
-    .transform((html) => html?.trim() || null),
+  context: text(10, LIMITS.context),
+  outcome: z.enum(OUTCOME_KEYS, `Choose one of: ${OUTCOME_KEYS.join(", ")}.`),
+  evidence: optionalText(LIMITS.evidence, "Use up to 1,000 characters."),
+  demoHtml: optionalText(LIMITS.demoHtml, "Keep the demo under 100,000 characters."),
 });
 
 export type IdeaInput = z.infer<typeof ideaInput>;

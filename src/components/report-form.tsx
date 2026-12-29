@@ -30,7 +30,7 @@ export function ReportForm({ slug }: { slug: string }) {
         </div>
       </fieldset>
       <label className="block">
-        <span className="font-medium">Anything that helps us check (optional)</span>
+        <span className="font-medium">Anything that helps us check, or whose note it is about (optional)</span>
         <textarea name="note" rows={3} maxLength={LIMITS.note} className="field mt-2" />
       </label>
       <p className="text-muted">

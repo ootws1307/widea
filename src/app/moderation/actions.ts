@@ -12,6 +12,7 @@ import {
   restoreIdea,
   unblockMember,
 } from "@/lib/moderation";
+import { removeNote } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 
 export type ReasonState = { error?: string };
@@ -58,6 +59,12 @@ export async function deleteForGood(slug: string) {
   if (!(await deleteIdea(await requireModerator(), slug))) notFound();
   revalidatePath("/", "layout");
   redirect("/moderation");
+}
+
+export async function takeDownNote(slug: string, username: string) {
+  const [idea, profile] = await Promise.all([findIdea(slug), findProfile(username)]);
+  await removeNote(idea.id, profile.id);
+  revalidatePath("/", "layout");
 }
 
 export async function block(

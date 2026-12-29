@@ -11,6 +11,9 @@ const draft = {
   summary: "Something to put in a ranking.",
   body: "Long enough to be a description.",
   tags: ["ranking"],
+  context: "A test of the rankings.",
+  outcome: "untried" as const,
+  evidence: null,
   demoHtml: null,
 };
 
@@ -31,7 +34,12 @@ describe("rankings", () => {
 
     const rate = async (slug: string, member: { id: string }, scores: [number, number, number]) => {
       const [creativity, practicality, result] = scores;
-      await rateIdea((await getIdea(slug))!, member.id, { creativity, practicality, result });
+      await rateIdea((await getIdea(slug))!, member.id, {
+        creativity,
+        practicality,
+        result,
+        note: null,
+      });
     };
     for (const voter of voters) {
       await rate(loved, voter, [4, 5, 5]);

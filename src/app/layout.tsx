@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "widea.space", template: "%s · widea.space" },
   description:
-    "An open hub of design and solution ideas, for people and their AI agents.",
+    "An open hub of ideas for building things better, from design to performance and security, for people and their AI agents.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { and, arrayOverlaps, asc, count, desc, eq, gt, type SQL, sql } from "drizzle-orm";
+import { and, arrayOverlaps, asc, count, desc, eq, gt, ne, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { idea, ideaImage, user } from "@/db/schema";
 import { type IdeaInput, normalizeTag } from "./idea-input";
 import { ImageError, removeImages, type StoredImage, storeImage } from "./images";
 import { LIMITS } from "./limits";
 import type { Sort } from "./metrics";
+import type { Outcome } from "./outcomes";
 import { ideaStats, type Stats, UNRATED_SCORE } from "./stats";
 import { isPublic, type Viewer, visibleTo } from "./visibility";
 
@@ -16,7 +17,10 @@ export type IdeaCard = {
   title: string;
   summary: string;
   tags: string[];
+  context: string;
   createdAt: Date;
+  outcome: Outcome;
+  hasEvidence: boolean;
   hasDemo: boolean;
   hidden: boolean;
   author: Author;
@@ -29,6 +33,8 @@ export type IdeaFilter = {
   /** Matches ideas that carry any of these tags. */
   tags?: string[];
   authorId?: string;
+  /** Leaves out the idea with this slug. */
+  except?: string;
   /** Adds the ideas that only this person may see. */
   viewer?: Viewer | null;
   sort?: Sort;
@@ -49,7 +55,10 @@ const cardColumns = {
   title: idea.title,
   summary: idea.summary,
   tags: idea.tags,
+  context: idea.context,
   createdAt: idea.createdAt,
+  outcome: idea.outcome,
+  hasEvidence: sql<boolean>`${idea.evidence} is not null`,
   hasDemo: sql<boolean>`${idea.demoHtml} is not null`,
   hidden: sql<boolean>`${idea.hiddenAt} is not null`,
   username: user.username,
@@ -91,6 +100,7 @@ export async function findIdeas(filter: IdeaFilter) {
         query ? sql`${idea.search} @@ ${query}` : undefined,
         tags.length ? arrayOverlaps(idea.tags, tags.map(normalizeTag)) : undefined,
         authorId ? eq(idea.authorId, authorId) : undefined,
+        filter.except ? ne(idea.slug, filter.except) : undefined,
       ),
     )
     .orderBy(...order[sort])
@@ -110,15 +120,18 @@ function selectCards() {
 }
 
 function toCard(row: Awaited<ReturnType<typeof selectCards>>[number]): IdeaCard {
-  const { slug, title, summary, tags, createdAt, hasDemo, hidden } = row;
+  const { slug, title, summary, tags, context, createdAt, outcome, hasEvidence, hasDemo } = row;
   return {
     slug,
     title,
     summary,
     tags,
+    context,
     createdAt,
+    outcome,
+    hasEvidence,
     hasDemo,
-    hidden,
+    hidden: row.hidden,
     author: { username: row.username, name: row.authorName, image: row.authorImage },
     cover: row.coverId
       ? { id: row.coverId, width: row.coverWidth!, height: row.coverHeight! }
@@ -161,7 +174,7 @@ export async function getIdea(slug: string, viewer?: Viewer | null) {
     .orderBy(asc(ideaImage.position));
 
   const { id, authorId, title, summary, body, tags, demoHtml, createdAt, updatedAt } = row.idea;
-  const { hiddenAt, hiddenReason } = row.idea;
+  const { context, outcome, evidence, hiddenAt, hiddenReason } = row.idea;
   const { username, name, image } = row.author;
   return {
     id,
@@ -171,6 +184,9 @@ export async function getIdea(slug: string, viewer?: Viewer | null) {
     summary,
     body,
     tags,
+    context,
+    outcome,
+    evidence,
     demoHtml,
     createdAt,
     updatedAt,
@@ -182,6 +198,17 @@ export async function getIdea(slug: string, viewer?: Viewer | null) {
 }
 
 export type Idea = NonNullable<Awaited<ReturnType<typeof getIdea>>>;
+
+/** Ideas on the same subject, to compare approaches: closest title and tags first. */
+export async function similarIdeas({ slug, title, tags }: Pick<Idea, "slug" | "title" | "tags">) {
+  const { ideas } = await findIdeas({
+    q: `${title} ${tags.join(" ")}`,
+    tags,
+    except: slug,
+    limit: 3,
+  });
+  return ideas;
+}
 
 export async function popularTags(limit: number) {
   const tag = sql<string>`tag`;

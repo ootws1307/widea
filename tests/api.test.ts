@@ -23,6 +23,8 @@ const draft = {
   summary: "Hold a key and flick the mouse to pick an item.",
   body: "Direction is easier to remember than position in a list.",
   tags: ["Inventory", "game-ui"],
+  context: "Desktop game with keyboard and mouse.",
+  outcome: "worked",
   demoHtml: "<p>wheel</p>",
 };
 
@@ -76,6 +78,44 @@ describe("ideas API", () => {
     expect(JSON.stringify(full)).not.toContain("@example.com");
   });
 
+  it("says where an idea was tried and how it turned out", async () => {
+    const context = "Node.js 24 with exports above 100,000 rows";
+    const evidence = "Peak memory fell from 1.4 GB to 90 MB.";
+    const { body } = await publish(author, {
+      title: "Stream it",
+      context,
+      evidence,
+      outcome: "failed",
+    });
+    const bare = await publish(author, { title: "Nothing measured", evidence: "  " });
+    expect(body).toMatchObject({ context, hasEvidence: true, outcome: "failed" });
+    expect(bare.body).toMatchObject({ hasEvidence: false, outcome: "worked" });
+
+    // "exports" appears in the context only.
+    const { ideas } = await (await getMany(call(reader, "/ideas?q=exports"))).json();
+    expect(ideas).toHaveLength(1);
+    expect(ideas[0]).toMatchObject({ slug: body.slug, context, hasEvidence: true });
+    expect(ideas[0]).not.toHaveProperty("evidence");
+    const full = await (await getOne(call(reader, "/x"), at(body.slug))).json();
+    expect(full).toMatchObject({ context, evidence });
+
+    const long = await publish(author, { context: "x".repeat(501) });
+    expect(long.body.error.fields).toEqual({ context: "Use 10 to 500 characters." });
+    const vague = await publish(author, { outcome: undefined });
+    expect(vague.body.error.fields.outcome).toBe("Choose one of: worked, partly, failed, untried.");
+  });
+
+  it("names similar ideas, but not the idea itself or unrelated ones", async () => {
+    const tags = ["csv-export"];
+    const first = await publish(author, { title: "Export through a cursor", tags });
+    const rival = await publish(reader, { title: "Export with a queue", tags });
+    await publish(author, { title: "Export button that waves", tags: ["buttons"] });
+
+    const full = await (await getOne(call(reader, "/x"), at(first.body.slug))).json();
+    expect(full.similar).toHaveLength(1);
+    expect(full.similar[0]).toMatchObject({ slug: rival.body.slug, yours: true });
+  });
+
   it("explains which fields are wrong", async () => {
     const { status, body } = await publish(author, { title: "Hm", tags: [] });
     expect(status).toBe(400);
@@ -122,11 +162,23 @@ describe("rating API", () => {
     const response = await rate(reader, body.slug, { creativity: 5, practicality: 4, result: 3 });
 
     expect(await response.json()).toEqual({
-      yourRating: { creativity: 5, practicality: 4, result: 3 },
+      yourRating: { creativity: 5, practicality: 4, result: 3, note: null },
       rating: { count: 1, overall: 4, creativity: 5, practicality: 4, result: 3 },
     });
     const full = await (await getOne(call(reader, "/x"), at(body.slug))).json();
-    expect(full.yourRating).toEqual({ creativity: 5, practicality: 4, result: 3 });
+    expect(full.yourRating).toEqual({ creativity: 5, practicality: 4, result: 3, note: null });
+    expect(full.notes).toEqual([]);
+  });
+
+  it("shows what members wrote after trying an idea", async () => {
+    const { body } = await publish(author);
+    const scores = { creativity: 4, practicality: 2, result: 1 };
+    const note = "Broke with 300 items: the wheel gets too crowded.";
+    expect((await rate(reader, body.slug, { ...scores, note })).status).toBe(200);
+
+    const full = await (await getOne(call(author, "/x"), at(body.slug))).json();
+    expect(full.notes).toMatchObject([{ author: "api-reader", ...scores, note }]);
+    expect((await rate(reader, body.slug, { ...scores, note: "x".repeat(501) })).status).toBe(400);
   });
 
   it("rejects the author's own rating and values out of range", async () => {
