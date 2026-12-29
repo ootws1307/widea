@@ -1,0 +1,11 @@
+# The address comes from .env. Caddy gets and renews the certificate for it.
+{$BETTER_AUTH_URL} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Four images of 5 MB each, plus the form's text.
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy app:3000
+}

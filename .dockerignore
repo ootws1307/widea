@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+.env*
+Dockerfile
+compose.yaml
+*.md
+tests
+uploads
+backups
+docs
+scripts
+Caddyfile

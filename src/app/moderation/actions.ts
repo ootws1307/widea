@@ -1,0 +1,81 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { deleteIdea, getIdea } from "@/lib/ideas";
+import { getProfile } from "@/lib/members";
+import {
+  blockMember,
+  dismissReports,
+  hideIdea,
+  moderationReason,
+  restoreIdea,
+  unblockMember,
+} from "@/lib/moderation";
+import { getMember } from "@/lib/session";
+
+export type ReasonState = { error?: string };
+
+/** Every action here starts with this: the pages only hide the buttons. */
+async function requireModerator() {
+  const member = await getMember();
+  if (!member?.isModerator) notFound();
+  return member;
+}
+
+async function findIdea(slug: string) {
+  return (await getIdea(slug, await requireModerator())) ?? notFound();
+}
+
+async function findProfile(username: string) {
+  return (await getProfile(username, await requireModerator())) ?? notFound();
+}
+
+export async function keepIdea(slug: string) {
+  await dismissReports((await findIdea(slug)).id);
+  revalidatePath("/", "layout");
+}
+
+export async function takeDown(
+  slug: string,
+  _previous: ReasonState,
+  form: FormData,
+): Promise<ReasonState> {
+  const idea = await findIdea(slug);
+  const reason = moderationReason.safeParse(form.get("reason") ?? "");
+  if (!reason.success) return { error: reason.error.issues[0].message };
+  await hideIdea(idea.id, reason.data);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function putBack(slug: string) {
+  await restoreIdea((await findIdea(slug)).id);
+  revalidatePath("/", "layout");
+}
+
+export async function deleteForGood(slug: string) {
+  if (!(await deleteIdea(await requireModerator(), slug))) notFound();
+  revalidatePath("/", "layout");
+  redirect("/moderation");
+}
+
+export async function block(
+  username: string,
+  _previous: ReasonState,
+  form: FormData,
+): Promise<ReasonState> {
+  const profile = await findProfile(username);
+  const reason = moderationReason.safeParse(form.get("reason") ?? "");
+  if (!reason.success) return { error: reason.error.issues[0].message };
+  if (!(await blockMember(profile, reason.data))) {
+    return { error: "Moderators cannot be blocked." };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function unblock(username: string) {
+  await unblockMember((await findProfile(username)).id);
+  revalidatePath("/", "layout");
+}
