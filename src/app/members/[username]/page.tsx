@@ -12,7 +12,7 @@ import { Score } from "@/components/score";
 import { formatDate } from "@/lib/format";
 import { findIdeas } from "@/lib/ideas";
 import { getProfile } from "@/lib/members";
-import { countReportedIdeas } from "@/lib/moderation";
+import { countReported } from "@/lib/moderation";
 import { getMember } from "@/lib/session";
 
 const PAGE_SIZE = 24;
@@ -75,7 +75,7 @@ async function Profile(props: { username: Promise<string>; page: Promise<number>
           <div className="flex flex-wrap gap-3">
             {viewer.isModerator && (
               <Link href="/moderation" className="button">
-                Moderation ({await countReportedIdeas()})
+                Moderation ({await countReported()})
               </Link>
             )}
             <Link href="/settings/tokens" className="button">

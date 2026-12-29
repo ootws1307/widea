@@ -7,6 +7,7 @@ import { GET as getOne } from "@/app/api/v1/ideas/[slug]/route";
 import { GET as getMany } from "@/app/api/v1/ideas/route";
 import { GET as getDemo } from "@/app/demos/[slug]/route";
 import { GET as getImage } from "@/app/images/[id]/route";
+import { sendReport } from "@/app/ideas/actions";
 import * as actions from "@/app/moderation/actions";
 import { db } from "@/db";
 import { idea, memberBlock, report } from "@/db/schema";
@@ -24,11 +25,12 @@ import { LIMITS } from "@/lib/limits";
 import { getProfile, topMembers } from "@/lib/members";
 import {
   blockMember,
-  countReportedIdeas,
+  countReported,
   dismissReports,
   hiddenIdeas,
   hideIdea,
   isModerator,
+  openNoteReports,
   openReports,
   reportIdea,
   restoreIdea,
@@ -98,14 +100,14 @@ describe("reports", () => {
       { slug, reason: "stolen", note: "This is mine.", reporter: "mod-reader" },
       { slug, reason: "spam", reporter: "mod-boss" },
     ]);
-    expect(await countReportedIdeas()).toBe(1);
+    expect(await countReported()).toBe(1);
 
     await dismissReports(target.id);
-    expect(await countReportedIdeas()).toBe(0);
+    expect(await countReported()).toBe(0);
     expect(await getIdea(slug)).not.toBeNull();
 
     await reportIdea(target, reader.id, spam);
-    expect(await countReportedIdeas()).toBe(1);
+    expect(await countReported()).toBe(1);
   });
 
   it("can be sent through the API, but not about your own idea", async () => {
@@ -140,7 +142,7 @@ describe("a hidden idea", () => {
     expect(await getProfile("mod-author")).toMatchObject({ ideas: 0, stats: null });
     expect((await getOne(call(reader), at({ slug }))).status).toBe(404);
     expect((await putRating(call(reader, {}), at({ slug }))).status).toBe(404);
-    expect(await countReportedIdeas()).toBe(0);
+    expect(await countReported()).toBe(0);
   });
 
   it("no longer serves its images and demo, except to its author and moderators", async () => {
@@ -203,7 +205,7 @@ describe("a blocked member", () => {
     expect((await getProfile("mod-spammer", as(moderator, true)))!.block?.reason).toBe("Only posts adverts.");
     expect((await getIdea(slug))!.stats).toBeNull();
     expect(await ratingNotes(target.id)).toEqual([]);
-    expect(await countReportedIdeas()).toBe(0);
+    expect(await countReported()).toBe(0);
 
     await unblockMember(spammer.id);
     expect((await getMany(call(spammer))).status).toBe(200);
@@ -241,6 +243,7 @@ describe("moderators", () => {
       actions.deleteForGood(slug),
       actions.block("mod-reader", {}, form),
       actions.unblock("mod-reader"),
+      actions.keepNote(slug, "mod-reader"),
       actions.takeDownNote(slug, "mod-reader"),
     ];
     for (const viewer of [null, as(reader), as(author)]) {
@@ -260,13 +263,81 @@ describe("moderators", () => {
 });
 
 describe("a note", () => {
-  it("can be removed by a moderator while the scores stay", async () => {
-    const scores = { creativity: 2, practicality: 2, result: 2 };
+  const scores = { creativity: 2, practicality: 2, result: 2 };
+  const report = async (member: Member, body: object) => {
+    const response = await putReport(call(member, body), at({ slug }));
+    return { status: response.status, body: await response.json() };
+  };
+  const aboutNote = { reason: "harmful", noteAuthor: "Mod-Reader" };
+  beforeEach(async () => {
     await rateIdea(target, reader.id, { ...scores, note: "Something rude." });
+  });
+
+  it("can be reported by the author of the idea, without reporting the idea", async () => {
+    expect((await report(author, { ...aboutNote, note: "Insults me" })).status).toBe(200);
+    expect((await report(author, aboutNote)).status).toBe(200);
+    expect(await openNoteReports()).toMatchObject([
+      { slug, author: "mod-reader", text: "Something rude.", reason: "harmful", reporter: "mod-author" },
+    ]);
+    expect(await openReports()).toEqual([]);
+    expect(await countReported()).toBe(1);
+
+    // From the page as well, where the same member may report the idea itself too.
+    const form = new FormData();
+    form.set("reason", "spam");
+    viewAs(as(moderator));
+    expect(await sendReport(slug, "mod-reader", {}, form)).toEqual({});
+    expect(await sendReport(slug, null, {}, form)).toEqual({});
+    expect(await openNoteReports(target.id)).toHaveLength(2);
+    expect(await countReported()).toBe(2);
+  });
+
+  it("cannot be reported by its own author or when it is not there", async () => {
+    expect((await report(reader, aboutNote)).body.error.code).toBe("own_note");
+    expect((await report(author, { ...aboutNote, noteAuthor: "mod-boss" })).status).toBe(404);
+    expect((await report(author, { ...aboutNote, noteAuthor: "" })).status).toBe(400);
+    expect(await countReported()).toBe(0);
+  });
+
+  it("stays when a moderator closes the reports, and can be reported again", async () => {
+    await report(author, aboutNote);
+    viewAs(as(moderator, true));
+    await actions.keepNote(slug, "mod-reader");
+    expect(await countReported()).toBe(0);
+    expect(await ratingNotes(target.id)).toHaveLength(1);
+
+    await report(author, aboutNote);
+    expect(await countReported()).toBe(1);
+  });
+
+  it("can be removed by a moderator while the scores stay", async () => {
+    await report(author, aboutNote);
     viewAs(as(moderator, true));
     await actions.takeDownNote(slug, "mod-reader");
     expect(await ratingNotes(target.id)).toEqual([]);
     expect((await getIdea(slug))!.stats?.count).toBe(1);
+
+    // A new note starts without the old reports.
+    await rateIdea(target, reader.id, { ...scores, note: "Something better." });
+    expect(await countReported()).toBe(0);
+  });
+
+  it("leaves the queue with the idea or a blocked author, and reports with their reporter", async () => {
+    await report(author, aboutNote);
+    await blockMember(reader, "Insults people.");
+    expect(await countReported()).toBe(0);
+    expect(await openNoteReports()).toEqual([]);
+    await unblockMember(reader.id);
+    expect(await countReported()).toBe(1);
+
+    await hideIdea(target.id, "This is an advert.");
+    expect(await countReported()).toBe(0);
+    await restoreIdea(target.id);
+    expect(await countReported()).toBe(1);
+
+    await blockMember(author, "Reports everything.");
+    await unblockMember(author.id);
+    expect(await countReported()).toBe(0);
   });
 });
 

@@ -82,13 +82,15 @@ you are sure the name is yours. Moderators cannot be added from the site.
 
 Moderators see:
 
-- A number on their own picture when ideas are waiting for a decision. No emails
+- A number on their own picture when ideas or notes are waiting for a decision. No emails
   are sent, so look in now and then.
-- **Moderation** on their own profile: reported ideas, hidden ideas and blocked
-  members.
+- **Moderation** on their own profile: reported ideas and notes, hidden ideas and
+  blocked members.
 - On every idea: its reports, and the choice to keep it up, hide it, put it back
   or, once it is hidden, delete it for good. The author of a hidden idea sees
   the reason and can edit the idea.
+- Under every note on an idea: its reports, and the choice to keep or remove it.
+  The scores stay.
 - On every profile: blocking. A blocked member is signed out, their tokens stop
   working, and their ideas and ratings disappear until you unblock them.
 

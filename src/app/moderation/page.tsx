@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ReportList } from "@/components/report-list";
 import { formatDate } from "@/lib/format";
-import { blockedMembers, hiddenIdeas, type OpenReport, openReports } from "@/lib/moderation";
+import { blockedMembers, hiddenIdeas, openNoteReports, openReports } from "@/lib/moderation";
 import { getMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Moderation", robots: { index: false } };
@@ -20,8 +20,9 @@ export default function ModerationPage() {
 async function Moderation() {
   const member = await getMember();
   if (!member?.isModerator) notFound();
-  const [reports, hidden, blocked] = await Promise.all([
+  const [reports, noteReports, hidden, blocked] = await Promise.all([
     openReports(),
+    openNoteReports(),
     hiddenIdeas(),
     blockedMembers(),
   ]);
@@ -31,11 +32,11 @@ async function Moderation() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Moderation</h1>
         <p className="mt-2 text-muted">
-          Open an idea to read it and decide. To block a member, open their profile.
+          Open an idea or a note to read it and decide. To block a member, open their profile.
         </p>
       </div>
       <Section title="Reported ideas" empty="Nothing to look at.">
-        {groupByIdea(reports).map(([first, ...rest]) => (
+        {groupBy(reports, (report) => report.slug).map(([first, ...rest]) => (
           <li key={first.slug} className="py-5">
             <Link href={`/ideas/${first.slug}`} className="font-medium underline">
               {first.title}
@@ -45,6 +46,24 @@ async function Moderation() {
             </div>
           </li>
         ))}
+      </Section>
+      <Section title="Reported notes" empty="Nothing to look at.">
+        {groupBy(noteReports, (report) => `${report.slug} ${report.author}`).map(
+          ([first, ...rest]) => (
+            <li key={`${first.slug} ${first.author}`} className="py-5">
+              <Link
+                href={`/ideas/${first.slug}#note-${first.author}`}
+                className="font-medium underline"
+              >
+                {first.author} on {first.title}
+              </Link>
+              <p className="mt-1 break-words whitespace-pre-line text-muted">{first.text}</p>
+              <div className="mt-3">
+                <ReportList reports={[first, ...rest]} />
+              </div>
+            </li>
+          ),
+        )}
       </Section>
       <Section title="Hidden ideas" empty="No hidden ideas.">
         {hidden.map((idea) => (
@@ -92,7 +111,8 @@ function Section(props: { title: string; empty: string; children: React.ReactNod
   );
 }
 
-function groupByIdea(reports: OpenReport[]) {
-  const groups = Map.groupBy(reports, (report) => report.slug);
+/** Groups with the most reports come first. */
+function groupBy<T>(reports: T[], key: (report: T) => string) {
+  const groups = Map.groupBy(reports, key);
   return [...groups.values()].sort((a, b) => b.length - a.length);
 }

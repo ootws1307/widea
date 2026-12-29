@@ -2,7 +2,10 @@ import { formatDate } from "@/lib/format";
 import type { OpenReport } from "@/lib/moderation";
 import { REPORT_REASONS } from "@/lib/report-reasons";
 
-export function ReportList({ reports }: { reports: OpenReport[] }) {
+type Report = Pick<OpenReport, "reason" | "note" | "createdAt" | "reporter">;
+
+/** Reports about the same idea or note, so there is one per reporter. */
+export function ReportList({ reports }: { reports: Report[] }) {
   return (
     <ul className="grid gap-3 text-sm">
       {reports.map((report) => (

@@ -55,6 +55,7 @@ export async function rateIdea(
 export async function ratingNotes(ideaId: string) {
   const rows = await db
     .select({
+      authorId: rating.memberId,
       username: user.username,
       name: user.name,
       image: user.image,
@@ -70,12 +71,4 @@ export async function ratingNotes(ideaId: string) {
     .orderBy(desc(rating.updatedAt))
     .limit(30);
   return rows.map((row) => ({ ...row, note: row.note! }));
-}
-
-/** For moderators: takes a note down and keeps the scores. */
-export async function removeNote(ideaId: string, memberId: string) {
-  await db
-    .update(rating)
-    .set({ note: null })
-    .where(and(eq(rating.ideaId, ideaId), eq(rating.memberId, memberId)));
 }

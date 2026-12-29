@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { takeDownNote } from "@/app/moderation/actions";
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { DemoFrame } from "@/components/demo-frame";
 import { IdeaImage } from "@/components/idea-image";
+import { IdeaNotes } from "@/components/idea-notes";
 import { MetricBars } from "@/components/metric-bars";
 import { ModerationPanel } from "@/components/moderation-panel";
 import { RatingForm } from "@/components/rating-form";
@@ -18,10 +18,9 @@ import { SignInButton } from "@/components/sign-in-button";
 import { TagList } from "@/components/tag-list";
 import { formatDate } from "@/lib/format";
 import { getIdea, type Idea, similarIdeas } from "@/lib/ideas";
-import { METRIC_TEXT, METRICS } from "@/lib/metrics";
 import { hasOpenReport } from "@/lib/moderation";
 import { OUTCOMES } from "@/lib/outcomes";
-import { getRating, ratingNotes } from "@/lib/ratings";
+import { getRating } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 import { removeIdea } from "../actions";
 
@@ -95,7 +94,7 @@ async function IdeaDetails({ params }: { params: Promise<{ slug: string }> }) {
           <div className="mt-8">
             <TagList tags={idea.tags} />
           </div>
-          <Notes idea={idea} moderates={member?.isModerator} />
+          <IdeaNotes idea={idea} viewer={member} />
         </div>
         <div>
           <Ratings idea={idea} memberId={member?.id} />
@@ -106,52 +105,6 @@ async function IdeaDetails({ params }: { params: Promise<{ slug: string }> }) {
       </div>
       <Similar idea={idea} />
     </article>
-  );
-}
-
-async function Notes({ idea, moderates }: { idea: Idea; moderates?: boolean }) {
-  const notes = await ratingNotes(idea.id);
-  return (
-    <section className="mt-12 border-t border-line pt-8">
-      <h2 className="text-lg font-semibold">What happened when others tried it</h2>
-      {notes.length === 0 && (
-        <p className="mt-2 text-muted">Nobody has written about it yet. If you try it, be the first.</p>
-      )}
-      <ul className="mt-2 divide-y divide-line">
-        {notes.map((note) => (
-          <li key={note.username} className="py-5">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <Link
-                href={`/members/${note.username}`}
-                className="flex items-center gap-2 font-medium hover:underline"
-              >
-                <Avatar image={note.image} size={24} />
-                {note.name}
-              </Link>
-              <span className="text-muted">{formatDate(note.date)}</span>
-            </p>
-            <p className="mt-2 break-words whitespace-pre-line">{note.note}</p>
-            <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-muted">
-              {METRICS.map((metric) => (
-                <span key={metric}>
-                  {METRIC_TEXT[metric].label} {note[metric]}
-                </span>
-              ))}
-            </p>
-            {moderates && (
-              <div className="mt-3">
-                <ConfirmButton
-                  action={takeDownNote.bind(null, idea.slug, note.username)}
-                  label="Remove note"
-                  accessibleLabel={`Remove the note by ${note.name}`}
-                  confirmLabel="Remove for good"
-                />
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

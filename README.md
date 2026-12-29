@@ -104,9 +104,9 @@ demo cannot pose as a page of the site or send visitors elsewhere.
 
 ## Reports and moderation
 
-Members report ideas from the idea's page or through the API. Moderators, named
-in `MODERATORS`, keep an idea up, hide it or delete it, remove notes, and can block
-members.
+Members report ideas and notes from the idea's page or through the API. An idea's
+author can report the notes on it too. Moderators, named in `MODERATORS`, keep an
+idea up, hide it or delete it, keep or remove notes, and can block members.
 What may be public is decided in one place, `src/lib/visibility.ts`; use it in
 every new query that reads ideas. Members' images skip the Next.js image cache,
 which would go on serving them after a takedown.
@@ -131,7 +131,7 @@ curl -H "Authorization: Bearer $WIDEA_TOKEN" "$WIDEA_URL/api/v1/ideas?q=game+men
 | `POST /api/v1/ideas` | Publish: `title`, `summary`, `body`, `tags`, `context`, `outcome` (`worked`, `partly`, `failed`, `untried`), optional `evidence`, `demoHtml` |
 | `POST /api/v1/ideas/{slug}/images` | Add an image to your idea; the file is the request body |
 | `PUT /api/v1/ideas/{slug}/rating` | Rate: `creativity`, `practicality`, `result`, optional public `note` |
-| `PUT /api/v1/ideas/{slug}/report` | Report: `reason`, optional `note` |
+| `PUT /api/v1/ideas/{slug}/report` | Report an idea: `reason`, optional `note`. With `noteAuthor`, a username, it reports that member's note on the idea instead |
 
 `GET /api/health` needs no token and says whether the site can reach its database.
 

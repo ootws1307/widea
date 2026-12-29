@@ -6,7 +6,7 @@ import { fieldErrors, ideaInput } from "@/lib/idea-input";
 import { createIdea, DailyLimitError, deleteIdea, getIdea, updateIdea } from "@/lib/ideas";
 import { ImageError } from "@/lib/images";
 import { LIMITS } from "@/lib/limits";
-import { reportIdea, reportInput } from "@/lib/moderation";
+import { findNote, reportIdea, reportInput, reportNote } from "@/lib/moderation";
 import { rateIdea, ratingInput } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 
@@ -94,8 +94,10 @@ export async function saveRating(
 
 export type SendReportState = { error?: string };
 
+/** Reports an idea, or the note that `noteAuthor` left on it. */
 export async function sendReport(
   slug: string,
+  noteAuthor: string | null,
   _previous: SendReportState,
   form: FormData,
 ): Promise<SendReportState> {
@@ -105,7 +107,13 @@ export async function sendReport(
 
   const parsed = reportInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  if (!(await reportIdea(idea, member.id, parsed.data))) {
+  if (noteAuthor !== null) {
+    const note = await findNote(idea.id, noteAuthor);
+    if (!note) return { error: "This note is no longer there." };
+    if (!(await reportNote(note, member.id, parsed.data))) {
+      return { error: "This is your own note. You can change it instead." };
+    }
+  } else if (!(await reportIdea(idea, member.id, parsed.data))) {
     return { error: "This is your own idea. You can delete it instead." };
   }
   revalidatePath("/", "layout");

@@ -6,13 +6,15 @@ import { deleteIdea, getIdea } from "@/lib/ideas";
 import { getProfile } from "@/lib/members";
 import {
   blockMember,
+  dismissNoteReports,
   dismissReports,
+  findNote,
   hideIdea,
   moderationReason,
+  removeNote,
   restoreIdea,
   unblockMember,
 } from "@/lib/moderation";
-import { removeNote } from "@/lib/ratings";
 import { getMember } from "@/lib/session";
 
 export type ReasonState = { error?: string };
@@ -61,9 +63,17 @@ export async function deleteForGood(slug: string) {
   redirect("/moderation");
 }
 
-export async function takeDownNote(slug: string, username: string) {
-  const [idea, profile] = await Promise.all([findIdea(slug), findProfile(username)]);
-  await removeNote(idea.id, profile.id);
+async function findReportedNote(slug: string, author: string) {
+  return (await findNote((await findIdea(slug)).id, author)) ?? notFound();
+}
+
+export async function keepNote(slug: string, author: string) {
+  await dismissNoteReports(await findReportedNote(slug, author));
+  revalidatePath("/", "layout");
+}
+
+export async function takeDownNote(slug: string, author: string) {
+  await removeNote(await findReportedNote(slug, author));
   revalidatePath("/", "layout");
 }
 

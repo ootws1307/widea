@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { countReportedIdeas } from "@/lib/moderation";
+import { countReported } from "@/lib/moderation";
 import { getMember } from "@/lib/session";
 import { Avatar } from "./avatar";
 import { SignInButton } from "./sign-in-button";
@@ -38,7 +38,7 @@ async function MemberMenu() {
     );
   }
 
-  const reported = member.isModerator ? await countReportedIdeas() : 0;
+  const reported = member.isModerator ? await countReported() : 0;
   return (
     <div className="flex items-center gap-3 sm:gap-4">
       <Link href="/ideas/new" className="button button-primary max-sm:px-3">
@@ -46,7 +46,7 @@ async function MemberMenu() {
       </Link>
       <Link
         href={`/members/${member.username}`}
-        aria-label={reported ? `Your profile, reported ideas: ${reported}` : "Your profile"}
+        aria-label={reported ? `Your profile, reports to look at: ${reported}` : "Your profile"}
         className="relative"
       >
         <Avatar image={member.image} size={32} />

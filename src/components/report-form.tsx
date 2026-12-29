@@ -6,8 +6,9 @@ import { sendReport } from "@/app/ideas/actions";
 import { LIMITS } from "@/lib/limits";
 import { REPORT_REASONS } from "@/lib/report-reasons";
 
-export function ReportForm({ slug }: { slug: string }) {
-  const [state, action, pending] = useActionState(sendReport.bind(null, slug), {});
+/** Reports an idea, or with `noteAuthor` that member's note on it. */
+export function ReportForm({ slug, noteAuthor = null }: { slug: string; noteAuthor?: string | null }) {
+  const [state, action, pending] = useActionState(sendReport.bind(null, slug, noteAuthor), {});
 
   return (
     <form
@@ -30,7 +31,7 @@ export function ReportForm({ slug }: { slug: string }) {
         </div>
       </fieldset>
       <label className="block">
-        <span className="font-medium">Anything that helps us check, or whose note it is about (optional)</span>
+        <span className="font-medium">Anything that helps us check (optional)</span>
         <textarea name="note" rows={3} maxLength={LIMITS.note} className="field mt-2" />
       </label>
       <p className="text-muted">
