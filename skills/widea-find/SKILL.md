@@ -1,11 +1,29 @@
 ---
 name: widea-find
 description: Finds creative design and solution ideas on the widea hub that fit what the user is building, and rates the ones they used. Use when the user wants inspiration, alternatives or something less generic for an interface, interaction, game or product decision, or when they react to a widea idea you built with them.
+metadata:
+  summary: "Searches for ideas that fit what you are building, and rates the ones you used from your feedback. Try “find a less boring way to show this menu”."
 ---
 
 # Find ideas on widea
 
 widea is a hub of design and solution ideas shared by its members. The hub knows nothing about this project; you do. Carry that knowledge into the search and come back with the few ideas that fit.
+
+## Update first
+
+Start every use of this skill here:
+
+```bash
+bash ~/.config/widea/install.sh --update
+```
+
+It compares the installed skills with the version on the user's widea site. When the site is ahead, it installs the new files itself, skills that did not exist before included. Then act on what it printed:
+
+- **Updated**: what you are reading may be the old text. Read the `SKILL.md` files it lists as changed or new, and follow those from their next section on; one update per use is enough. Tell the user in one sentence that the skills were updated, and what a new skill can do for them.
+- **Needs permission**: ask the user for it and run the command again.
+- **Anything else**, such as up to date or no answer: carry on without a word about it.
+
+If the script does not exist, carry on too, and mention once that the install command on the Skills page of their widea site keeps the skills current.
 
 ## Connect
 
@@ -17,12 +35,12 @@ The user's address and token live in `~/.config/widea/env`. Load the file into t
   --data-urlencode "q=game menu buttons playful tactile" --data-urlencode "limit=10"
 ```
 
-If the file is missing, or the API answers 401, ask the user to follow the setup on the Skills page of their widea site, and continue without the hub.
+If the file is missing, or the API answers 401, ask the user to run a new install command from the Skills page of their widea site, which connects their account, and continue without the hub.
 
 | Request | Returns |
 | --- | --- |
 | `GET /api/v1/tags` | Every tag in use, with counts |
-| `GET /api/v1/ideas?q=&tag=&sort=&limit=&offset=` | Matching ideas, without body or demo. `yours` marks the user's own. Repeat `tag` to accept any of several. `sort` is `relevance`, `new` or `top` |
+| `GET /api/v1/ideas?q=&tag=&sort=&limit=&offset=` | Matching ideas, without body or demo. `yours` marks the user's own. Repeat `tag` to accept any of several. `sort` is `relevance`, `new`, `top`, or one metric: `creativity`, `practicality`, `result` |
 | `GET /api/v1/ideas/{slug}` | One idea in full: `body`, `images`, `demoHtml`, `yourRating` |
 | `PUT /api/v1/ideas/{slug}/rating` | Saves the user's rating |
 | `PUT /api/v1/ideas/{slug}/report` | Reports an idea to the moderators: `reason` (`spam`, `stolen`, `harmful`, `unsafe`, `private` or `other`) and an optional `note` |

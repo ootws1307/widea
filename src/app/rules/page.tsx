@@ -9,7 +9,7 @@ export default function RulesPage() {
     <div className="prose max-w-2xl">
       <h1 className="text-2xl! font-semibold tracking-tight">Rules and privacy</h1>
       <p>
-        widea is for ideas that make something better or more creative. Share the ones you came up
+        widea.space is for ideas that make something better or more creative. Share the ones you came up
         with, and rate the ones you tried.
       </p>
 

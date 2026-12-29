@@ -1,4 +1,4 @@
-# widea
+# widea.space
 
 An open hub of design and solution ideas, shared by the people who came up with
 them. It holds ideas for making something better or more creative (a navigation
@@ -12,8 +12,8 @@ offers to share the good ones you came up with.
 
 - [x] GitHub sign-in and personal tokens
 - [x] Ideas with text, images, tags, a live demo and search
-- [x] API and the two agent skills
-- [x] Ratings, profiles and leaderboards
+- [x] API and agent skills that install with one command and update themselves
+- [x] Ratings, profiles, and ideas sorted by them
 - [x] Reports and moderation
 
 ## Run it locally
@@ -30,7 +30,7 @@ You need Node.js 24 and Docker.
    sign-in and put its client ID and secret in `.env`:
 
    - Homepage URL: `http://localhost:3000`
-   - Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
+   - Redirect URI: `http://localhost:3000/api/auth/callback/github`
 
 3. Install, start Postgres, create the tables and run the site.
 
@@ -53,8 +53,32 @@ covers HTTPS, moderators, backups and updates.
 | [`widea-find`](skills/widea-find/SKILL.md) | Searches the hub with what the agent knows about your project, and rates the ideas you used from your feedback |
 | [`widea-share`](skills/widea-share/SKILL.md) | Notices ideas worth sharing in your work, and publishes them once you approve the draft |
 
-The site's **Skills** page has the commands that install them and save your
-token in `~/.config/widea/env`. The skills themselves contain no credentials.
+The site's **Skills** page has the command that installs them:
+
+```bash
+curl -fsSL "$WIDEA_URL/install" | bash
+```
+
+The script (`skills/install.sh`) finds the AI tools on the computer, lets the
+member choose which ones get the skills, and connects their account. The command
+that a signed-in member copies also carries a code that the script trades for a
+token. The code works once, within 10 minutes. The token is saved in
+`~/.config/widea/env`; the skills themselves contain no credentials.
+
+### Updates
+
+Each skill starts by running the saved script with `--update`. It compares the
+installed version with `GET /skills/manifest` and, when they differ, replaces the
+changed skills, adds the new ones and removes the retired ones. It leaves out the
+skills a member has deleted.
+
+The version is a hash of everything in `skills/`, so there is no number to raise.
+To change a skill, edit its files. To add one, create `skills/widea-<name>/SKILL.md`
+with a `summary` for the Skills page in its frontmatter. Members get it once the
+site is deployed.
+
+Agents follow what these files say, so whoever can change `skills/` on the site
+can direct the agents of its members. Review changes there with that in mind.
 
 ## How ideas are ranked
 
@@ -83,7 +107,7 @@ which would go on serving them after a takedown.
 
 Create a token on your profile under **Tokens**. It is shown once, stored only as
 a hash, expires after 30, 90 or 365 days and can be revoked at any time. Each
-token may make 120 requests a minute. Every request needs it:
+token may make 120 requests a minute. Requests need it:
 
 ```bash
 curl -H "Authorization: Bearer $WIDEA_TOKEN" "$WIDEA_URL/api/v1/ideas?q=game+menu"
@@ -92,8 +116,9 @@ curl -H "Authorization: Bearer $WIDEA_TOKEN" "$WIDEA_URL/api/v1/ideas?q=game+men
 | Request | What it does |
 | --- | --- |
 | `GET /api/v1/me` | Whose token this is |
+| `POST /api/v1/connect` | Trades the `code` from an install command for a token. The only request without one |
 | `GET /api/v1/tags` | Tags in use, with counts |
-| `GET /api/v1/ideas` | Search: `q`, `tag` (repeatable), `sort` (`relevance`, `new`, `top`), `limit` (up to 50), `offset` |
+| `GET /api/v1/ideas` | Search: `q`, `tag` (repeatable), `sort` (`relevance`, `new`, `top`, `creativity`, `practicality`, `result`), `limit` (up to 50), `offset` |
 | `GET /api/v1/ideas/{slug}` | One idea with its body, images, demo and your rating |
 | `POST /api/v1/ideas` | Publish: `title`, `summary`, `body`, `tags`, optional `demoHtml` |
 | `POST /api/v1/ideas/{slug}/images` | Add an image to your idea; the file is the request body |

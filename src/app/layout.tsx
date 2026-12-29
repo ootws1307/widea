@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "widea", template: "%s · widea" },
+  title: { default: "widea.space", template: "%s · widea.space" },
   description:
     "An open hub of design and solution ideas, for people and their AI agents.",
 };

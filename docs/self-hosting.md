@@ -24,10 +24,10 @@ On GitHub, open **Settings > Developer settings > OAuth Apps**
 ([direct link](https://github.com/settings/developers)) and create an app:
 
 - Homepage URL: `https://widea.example.com`
-- Authorization callback URL: `https://widea.example.com/api/auth/callback/github`
+- Redirect URI: `https://widea.example.com/api/auth/callback/github`
 
-Then generate a client secret. An OAuth app has one callback URL, so use a
-different app for local development.
+Then generate a client secret. Use a different app for local development, so that
+the server's secret never leaves the server.
 
 ## 2. Fill in the settings
 
@@ -138,6 +138,9 @@ docker compose up -d --build
 
 New database migrations are applied before the new version starts. The site is
 down for a few seconds. `docker image prune` removes the old images.
+
+When the new version changes the skills, members' agents update them by themselves
+the next time they use one.
 
 ## Use your own reverse proxy
 

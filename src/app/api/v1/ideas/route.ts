@@ -3,11 +3,12 @@ import { apiError, apiIdea, readJson } from "@/lib/api";
 import { authenticateToken } from "@/lib/api-auth";
 import { fieldErrors, ideaInput } from "@/lib/idea-input";
 import { createIdea, DailyLimitError, findIdeas, getIdea } from "@/lib/ideas";
+import { SORTS } from "@/lib/metrics";
 
 const query = z.object({
   q: z.string().max(500).optional(),
   tag: z.array(z.string()).max(20),
-  sort: z.enum(["relevance", "new", "top"]).optional(),
+  sort: z.enum(SORTS).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });

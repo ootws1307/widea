@@ -10,11 +10,11 @@ export function SiteHeader() {
     <header className="border-b border-line">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-4 px-5 text-sm sm:gap-6">
         <Link href="/" className="text-lg font-semibold">
-          widea
+          widea<span className="text-accent">.space</span>
         </Link>
         <nav className="flex flex-1 gap-4 sm:gap-6">
-          <Link href="/leaderboard" className="hover:underline">
-            Leaderboard
+          <Link href="/ideas" className="hover:underline">
+            Ideas
           </Link>
           <Link href="/skills" className="hover:underline">
             Skills

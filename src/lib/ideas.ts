@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { and, arrayOverlaps, asc, count, desc, eq, gt, isNotNull, type SQL, sql } from "drizzle-orm";
+import { and, arrayOverlaps, asc, count, desc, eq, gt, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { idea, ideaImage, user } from "@/db/schema";
 import { type IdeaInput, normalizeTag } from "./idea-input";
 import { ImageError, removeImages, type StoredImage, storeImage } from "./images";
 import { LIMITS } from "./limits";
-import type { RankBy } from "./metrics";
+import type { Sort } from "./metrics";
 import { ideaStats, type Stats, UNRATED_SCORE } from "./stats";
 import { isPublic, type Viewer, visibleTo } from "./visibility";
 
@@ -24,8 +24,6 @@ export type IdeaCard = {
   stats: Stats | null;
 };
 
-export type Sort = "relevance" | "new" | "top";
-
 export type IdeaFilter = {
   q?: string;
   /** Matches ideas that carry any of these tags. */
@@ -34,9 +32,6 @@ export type IdeaFilter = {
   /** Adds the ideas that only this person may see. */
   viewer?: Viewer | null;
   sort?: Sort;
-  /** With `sort: "top"`: which metric to rank by. */
-  rankBy?: RankBy;
-  ratedOnly?: boolean;
   limit?: number;
   offset?: number;
 };
@@ -66,25 +61,27 @@ const cardColumns = {
   ...statFields,
 };
 
-const SCORES = {
-  overall: ideaStats.overallScore,
-  creativity: ideaStats.creativityScore,
-  practicality: ideaStats.practicalityScore,
-  result: ideaStats.resultScore,
-};
-
 export async function findIdeas(filter: IdeaFilter) {
-  const { q, tags = [], authorId, rankBy = "overall", limit = 24, offset = 0 } = filter;
+  const { q, tags = [], authorId, limit = 24, offset = 0 } = filter;
   const query = q?.trim() ? searchQuery(q) : undefined;
   if (query === null) return { ideas: [], hasMore: false };
 
   const sort = filter.sort ?? (query ? "relevance" : "new");
-  const score = sql`coalesce(${SCORES[rankBy]}, ${UNRATED_SCORE})`;
   const newest = [desc(idea.createdAt), asc(idea.id)];
+  const best = (score: SQL.Aliased) => [
+    desc(sql`coalesce(${score}, ${UNRATED_SCORE})`),
+    sql`${ideaStats.count} desc nulls last`,
+    ...newest,
+  ];
   const order: Record<Sort, SQL[]> = {
-    relevance: query ? [desc(sql`ts_rank(${idea.search}, ${query})`), desc(score), ...newest] : newest,
+    relevance: query
+      ? [desc(sql`ts_rank(${idea.search}, ${query})`), ...best(ideaStats.overallScore)]
+      : newest,
     new: newest,
-    top: [desc(score), sql`${ideaStats.count} desc nulls last`, ...newest],
+    top: best(ideaStats.overallScore),
+    creativity: best(ideaStats.creativityScore),
+    practicality: best(ideaStats.practicalityScore),
+    result: best(ideaStats.resultScore),
   };
 
   const rows = await selectCards()
@@ -94,7 +91,6 @@ export async function findIdeas(filter: IdeaFilter) {
         query ? sql`${idea.search} @@ ${query}` : undefined,
         tags.length ? arrayOverlaps(idea.tags, tags.map(normalizeTag)) : undefined,
         authorId ? eq(idea.authorId, authorId) : undefined,
-        filter.ratedOnly ? isNotNull(ideaStats.count) : undefined,
       ),
     )
     .orderBy(...order[sort])

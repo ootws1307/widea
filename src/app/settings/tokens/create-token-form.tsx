@@ -69,7 +69,8 @@ function NewToken({ token }: { token: string }) {
         <CopyButton text={token} />
       </div>
       <p className="mt-3 text-sm text-muted">
-        Next, <Link href="/skills" className="underline hover:text-ink">save it for your agent</Link>.
+        The <Link href="/skills" className="underline hover:text-ink">install command</Link>{" "}
+        asks for it when it is not connected yet.
       </p>
     </div>
   );

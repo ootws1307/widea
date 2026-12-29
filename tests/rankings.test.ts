@@ -3,11 +3,12 @@ import { db } from "@/db";
 import { idea } from "@/db/schema";
 import { createIdea, findIdeas, getIdea } from "@/lib/ideas";
 import { getProfile, topMembers } from "@/lib/members";
+import type { Sort } from "@/lib/metrics";
 import { rateIdea } from "@/lib/ratings";
 import { newMember } from "./members";
 
 const draft = {
-  summary: "Something to put on a leaderboard.",
+  summary: "Something to put in a ranking.",
   body: "Long enough to be a description.",
   tags: ["ranking"],
   demoHtml: null,
@@ -39,17 +40,16 @@ describe("rankings", () => {
     await rate(lucky, voters[0], [5, 5, 5]);
   });
 
-  const top = async (filter: Parameters<typeof findIdeas>[0] = {}) =>
-    (await findIdeas({ sort: "top", ...filter })).ideas.map((card) => card.slug);
+  const sorted = async (sort: Sort) =>
+    (await findIdeas({ sort })).ideas.map((card) => card.slug);
 
   it("puts broad agreement above a single perfect rating", async () => {
-    expect(await top()).toEqual([loved, lucky, unrated, clever]);
-    expect(await top({ ratedOnly: true })).toEqual([loved, lucky, clever]);
+    expect(await sorted("top")).toEqual([loved, lucky, unrated, clever]);
   });
 
   it("ranks by a single metric", async () => {
-    expect((await top({ rankBy: "creativity", ratedOnly: true }))[0]).toBe(clever);
-    expect((await top({ rankBy: "practicality", ratedOnly: true })).at(-1)).toBe(clever);
+    expect(await sorted("creativity")).toEqual([clever, loved, lucky, unrated]);
+    expect((await sorted("practicality")).at(-1)).toBe(clever);
   });
 
   it("shows plain averages, not the weighted score", async () => {

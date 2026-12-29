@@ -1,22 +1,39 @@
 import Link from "next/link";
 import type { IdeaCard as Card } from "@/lib/ideas";
+import type { RankBy } from "@/lib/metrics";
 import { DemoFrame } from "./demo-frame";
 import { IdeaImage } from "./idea-image";
 import { Score } from "./score";
 
-export function IdeaGrid({ ideas, showAuthor = true }: { ideas: Card[]; showAuthor?: boolean }) {
+export function IdeaGrid({
+  ideas,
+  showAuthor = true,
+  scoreBy,
+}: {
+  ideas: Card[];
+  showAuthor?: boolean;
+  scoreBy?: RankBy;
+}) {
   return (
     <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {ideas.map((idea) => (
         <li key={idea.slug}>
-          <IdeaCard idea={idea} showAuthor={showAuthor} />
+          <IdeaCard idea={idea} showAuthor={showAuthor} scoreBy={scoreBy} />
         </li>
       ))}
     </ul>
   );
 }
 
-function IdeaCard({ idea, showAuthor }: { idea: Card; showAuthor: boolean }) {
+function IdeaCard({
+  idea,
+  showAuthor,
+  scoreBy,
+}: {
+  idea: Card;
+  showAuthor: boolean;
+  scoreBy?: RankBy;
+}) {
   const hasPreview = idea.cover || idea.hasDemo;
   return (
     <article className="group relative">
@@ -33,7 +50,7 @@ function IdeaCard({ idea, showAuthor }: { idea: Card; showAuthor: boolean }) {
       )}
       <p className="mt-2 flex flex-wrap gap-x-3 text-sm">
         {showAuthor && <span className="text-muted">{idea.author.username}</span>}
-        <Score stats={idea.stats} />
+        <Score stats={idea.stats} by={scoreBy} />
         {idea.hidden && <span className="text-danger">Hidden by a moderator</span>}
       </p>
     </article>

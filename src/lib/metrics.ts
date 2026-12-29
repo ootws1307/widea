@@ -8,3 +8,7 @@ export const METRIC_TEXT: Record<Metric, { label: string; question: string }> = 
   practicality: { label: "Practicality", question: "How easily does it fit and get built?" },
   result: { label: "Result", question: "How well does it solve the problem?" },
 };
+
+/** `top` ranks by the overall score, a metric by that metric alone. */
+export const SORTS = ["relevance", "new", "top", ...METRICS] as const;
+export type Sort = (typeof SORTS)[number];
