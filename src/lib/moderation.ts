@@ -211,6 +211,11 @@ export async function removeNote(target: Note) {
   await dismissNoteReports(target);
 }
 
+/** Removes a note together with its scores. The reports about it go with them. */
+export async function removeRating({ ideaId, authorId }: Note) {
+  await db.delete(rating).where(and(eq(rating.ideaId, ideaId), eq(rating.memberId, authorId)));
+}
+
 /** Closes the reports about an idea and leaves it up. */
 export async function dismissReports(ideaId: string) {
   await db

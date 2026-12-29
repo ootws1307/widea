@@ -31,8 +31,9 @@ export default function RulesPage() {
       <p>
         Any member can report an idea, or a note under it, from the idea&apos;s page. A moderator
         then keeps it up, hides it or deletes it. The author of a hidden idea sees the reason and
-        can fix the idea, after which a moderator looks again. Members who keep breaking the rules
-        are blocked: they cannot sign in, and their ideas and ratings disappear from the site.
+        can fix the idea, after which a moderator looks again. A note can be removed, and the scores
+        with it. Members who keep breaking the rules are blocked: they cannot sign in, and their
+        ideas and ratings disappear from the site.
       </p>
 
       <h2>What the site stores about you</h2>

@@ -245,6 +245,7 @@ describe("moderators", () => {
       actions.unblock("mod-reader"),
       actions.keepNote(slug, "mod-reader"),
       actions.takeDownNote(slug, "mod-reader"),
+      actions.takeDownRating(slug, "mod-reader"),
     ];
     for (const viewer of [null, as(reader), as(author)]) {
       viewAs(viewer);
@@ -319,6 +320,25 @@ describe("a note", () => {
 
     // A new note starts without the old reports.
     await rateIdea(target, reader.id, { ...scores, note: "Something better." });
+    expect(await countReported()).toBe(0);
+  });
+
+  it("can be removed together with its scores, and only those", async () => {
+    await rateIdea(target, moderator.id, { ...scores, result: 5, note: "It worked for me." });
+    await report(author, aboutNote);
+    viewAs(as(reader));
+    await expect(actions.takeDownRating(slug, "mod-reader")).rejects.toThrow("404");
+    expect((await getIdea(slug))!.stats?.count).toBe(2);
+
+    viewAs(as(moderator, true));
+    await actions.takeDownRating(slug, "mod-reader");
+    expect(await ratingNotes(target.id)).toMatchObject([{ username: "mod-boss" }]);
+    expect((await getIdea(slug))!.stats).toMatchObject({ count: 1, result: 5 });
+    expect(await countReported()).toBe(0);
+
+    // The member may rate again, and starts without the old reports.
+    await rateIdea(target, reader.id, { ...scores, note: "Something better." });
+    expect((await getIdea(slug))!.stats?.count).toBe(2);
     expect(await countReported()).toBe(0);
   });
 

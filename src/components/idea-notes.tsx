@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { keepNote, takeDownNote } from "@/app/moderation/actions";
+import { keepNote, takeDownNote, takeDownRating } from "@/app/moderation/actions";
 import { formatDate } from "@/lib/format";
 import type { Idea } from "@/lib/ideas";
 import { METRIC_TEXT, METRICS } from "@/lib/metrics";
@@ -117,6 +117,12 @@ function NoteModeration(props: {
           label="Remove note"
           accessibleLabel={`Remove the note by ${note.name}`}
           confirmLabel="Remove for good"
+        />
+        <ConfirmButton
+          action={takeDownRating.bind(null, slug, note.username)}
+          label="Remove note and scores"
+          accessibleLabel={`Remove the note and scores by ${note.name}`}
+          confirmLabel="Remove both for good"
         />
       </div>
     </div>

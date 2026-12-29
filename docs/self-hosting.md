@@ -89,8 +89,9 @@ Moderators see:
 - On every idea: its reports, and the choice to keep it up, hide it, put it back
   or, once it is hidden, delete it for good. The author of a hidden idea sees
   the reason and can edit the idea.
-- Under every note on an idea: its reports, and the choice to keep or remove it.
-  The scores stay.
+- Under every note on an idea: its reports, and the choice to keep it, remove it
+  or remove it with its scores, for a rating meant to push the idea up or down.
+  The member can rate the idea again; block them if they keep doing it.
 - On every profile: blocking. A blocked member is signed out, their tokens stop
   working, and their ideas and ratings disappear until you unblock them.
 

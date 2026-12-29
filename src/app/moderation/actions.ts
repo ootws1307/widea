@@ -12,6 +12,7 @@ import {
   hideIdea,
   moderationReason,
   removeNote,
+  removeRating,
   restoreIdea,
   unblockMember,
 } from "@/lib/moderation";
@@ -74,6 +75,11 @@ export async function keepNote(slug: string, author: string) {
 
 export async function takeDownNote(slug: string, author: string) {
   await removeNote(await findReportedNote(slug, author));
+  revalidatePath("/", "layout");
+}
+
+export async function takeDownRating(slug: string, author: string) {
+  await removeRating(await findReportedNote(slug, author));
   revalidatePath("/", "layout");
 }
 

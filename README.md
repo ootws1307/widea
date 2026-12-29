@@ -106,7 +106,8 @@ demo cannot pose as a page of the site or send visitors elsewhere.
 
 Members report ideas and notes from the idea's page or through the API. An idea's
 author can report the notes on it too. Moderators, named in `MODERATORS`, keep an
-idea up, hide it or delete it, keep or remove notes, and can block members.
+idea up, hide it or delete it, keep notes or remove them, with or without their
+scores, and can block members.
 What may be public is decided in one place, `src/lib/visibility.ts`; use it in
 every new query that reads ideas. Members' images skip the Next.js image cache,
 which would go on serving them after a takedown.
